@@ -1,30 +1,301 @@
-@top Program { expression* }
+// ABAP has no reserved words, so the tokenizer in tokens.ts reads every
+// word and asks the parser which kind of word it can take at that point.
+// That lets a structure have a field called `key` or `index`.
 
-@skip { LineComment | whitespace }
-
-expression {
-  literal
+@precedence {
+  typeName @right,
+  exception @right,
+  param @right,
+  methodPart @right
 }
 
-literal {
-  BooleanLiteral |
-  IntegerLiteral |  
-  FloatingPointLiteral
+@top Program { topItem* }
+
+topItem {
+  ClassDefinition | ClassDeclaration | ClassImplementation |
+  InterfaceDefinition | InterfaceDeclaration |
+  statement
 }
+
+// Classes and interfaces
+
+ClassDefinition {
+  Class ClassDefName Definition classHeaderPart* "."
+  VisibilitySection*
+  EndClass "."
+}
+
+// `CLASS x DEFINITION DEFERRED.` and `CLASS x DEFINITION LOCAL FRIENDS y.`
+ClassDeclaration {
+  Class ClassDefName Definition Deferred classHeaderPart* "."
+}
+
+classHeaderPart {
+  Keyword | Visibility |
+  Inheriting Keyword TypeName |
+  Friends TypeName+
+}
+
+VisibilitySection {
+  Visibility Section "." classItem*
+}
+
+classItem { declaration | Statement | "." }
+
+ClassImplementation {
+  Class ClassName Implementation "." implItem* EndClass "."
+}
+
+implItem { MethodImplementation | statement }
+
+InterfaceDefinition {
+  Interface InterfaceDefName classHeaderPart* "." classItem* EndInterface "."
+}
+
+InterfaceDeclaration {
+  Interface InterfaceDefName Deferred classHeaderPart* "."
+}
+
+ClassDefName { Identifier }
+InterfaceDefName { Identifier }
+ClassName { Identifier }
+
+MethodImplementation {
+  Method MethodName methodOption* "." statements EndMethod "."
+}
+
+MethodName { Identifier ("~" Identifier)? }
+
+methodOption { Keyword | Identifier | String }
+
+// Statements
+
+statements { statement* }
+
+statement {
+  Statement | declaration |
+  IfStatement | CaseStatement | LoopStatement | DoStatement |
+  WhileStatement | TryStatement |
+  "."
+}
+
+Statement { element (element | ":" | ",")* "." }
+
+IfStatement {
+  If element* "." statements ElseIfClause* ElseClause? EndIf "."
+}
+
+ElseIfClause { ElseIf element* "." statements }
+
+ElseClause { Else "." statements }
+
+CaseStatement {
+  Case element* "." WhenClause* EndCase "."
+}
+
+WhenClause { When element* "." statements }
+
+LoopStatement {
+  Loop element* "." loopItem* EndLoop "."
+}
+
+loopItem { statement | AtBlock }
+
+AtBlock { At element* "." loopItem* EndAt "." }
+
+DoStatement { Do element* "." statements EndDo "." }
+
+WhileStatement { While element* "." statements EndWhile "." }
+
+TryStatement {
+  Try "." statements CatchClause* CleanupClause? EndTry "."
+}
+
+CatchClause {
+  Catch Keyword* (!exception ExceptionName)+ (Keyword element*)? "." statements
+}
+
+CleanupClause { Cleanup element* "." statements }
+
+ExceptionName { Identifier }
+
+// Declarations
+
+declaration {
+  DataDeclaration | TypesDeclaration | MethodsDeclaration | FieldSymbolsDeclaration
+}
+
+declChain<entry> { ":"? entry ("," entry)* "." }
+
+// DATA, CLASS-DATA, STATICS and CONSTANTS.
+DataDeclaration { Data declChain<dataEntry> }
+
+dataEntry {
+  Begin Keyword VariableDefinition element* |
+  End Keyword Identifier element* |
+  Include element* |
+  VariableDefinition element*
+}
+
+TypesDeclaration { Types declChain<typeEntry> }
+
+typeEntry {
+  Begin Keyword TypeDefinition element* |
+  End Keyword TypeName element* |
+  Include element* |
+  TypeDefinition element*
+}
+
+VariableDefinition { Identifier }
+TypeDefinition { Identifier }
+
+FieldSymbolsDeclaration { FieldSymbols declChain<fieldSymbolEntry> }
+
+fieldSymbolEntry { FieldSymbolDefinition element* }
+
+FieldSymbolDefinition { FieldSymbol }
+
+// METHODS and CLASS-METHODS.
+MethodsDeclaration { Methods declChain<methodEntry> }
+
+methodEntry { MethodDefinition (!methodPart methodPart)* }
+
+MethodDefinition { Identifier ("~" Identifier)? }
+
+methodPart {
+  Keyword | OperatorKeyword | Identifier |
+  ParameterList | RaisingClause | PreferredParameter
+}
+
+ParameterList { ParameterKind (!param Parameter)+ }
+
+Parameter { parameterName TypeClause? parameterOption* }
+
+parameterName {
+  "!"? ParameterDefinition |
+  Value "(" ParameterDefinition ")"
+}
+
+ParameterDefinition { Identifier }
+
+parameterOption { Optional | Default defaultValue }
+
+defaultValue {
+  Number | String | BackquoteString | Atom | Self |
+  Identifier ("=>" PropertyName)?
+}
+
+RaisingClause { Raising (!exception (ExceptionName | Value "(" ExceptionName ")"))+ }
+
+PreferredParameter { Preferred Keyword Identifier }
+
+// Types
+
+TypeClause { Type TypeKeyword* (!typeName TypeName)? }
+
+TypeName { Identifier (!typeName ("=>" | "~" | ComponentDash) Identifier)* }
+
+// Operands
+
+element {
+  Identifier | Keyword | OperatorKeyword | Atom | Self |
+  Number | String | BackquoteString | StringTemplate |
+  ArithOp | CompareOp | UpdateOp | "=" | "#" | "!" | "@" | "->*" |
+  ParenGroup | TableExpression | Call | ConstructorExpression |
+  InlineDeclaration | MemberAccess | ComponentAccess | FieldSymbol |
+  TypeClause | Offset | Length
+}
+
+groupItem { element | "," }
+
+ParenGroup { "(" groupItem* ")" }
+
+TableExpression { "[" groupItem* "]" }
+
+Call { CallName ArgList }
+
+ArgList { "(" groupItem* ")" }
+
+// VALUE #( ), NEW zcl_x( ), CONV string( ) and the other constructor operators.
+ConstructorExpression { ConstructorOp ("#" | ConstructorType) ArgList }
+
+ConstructorType { (Identifier "=>")? CallName }
+
+// DATA(x), FINAL(x) and FIELD-SYMBOL(<fs>).
+InlineDeclaration {
+  InlineDecl "(" (VariableDefinition | FieldSymbolDefinition) ")"
+}
+
+MemberAccess { ("->" | "=>" | "~") (PropertyName | Call) }
+
+ComponentAccess { ComponentDash (PropertyName | Number) }
+
+PropertyName { Identifier }
+
+// text+off(len): a substring of a character field.
+Offset { OffsetPlus (Number | Identifier) }
+
+Length { LengthOpen (Number | Identifier | ArithOp) ")" }
+
+@skip {} {
+  StringTemplate {
+    "|" (TemplateContent | TemplateEscape | Interpolation)* templateEnd
+  }
+}
+
+Interpolation { InterpolationStart groupItem* InterpolationEnd }
+
+@local tokens {
+  templateEnd[@name="|"] { "|" }
+  InterpolationStart[@name="{"] { "{" }
+  TemplateEscape { "\\" _ }
+  @else TemplateContent
+}
+
+@external tokens starComment from "./tokens" { StarComment }
+
+@external tokens tightPunctuation from "./tokens" { ComponentDash, OffsetPlus, LengthOpen }
+
+@external tokens words from "./tokens" {
+  Identifier, CallName, Keyword, OperatorKeyword, TypeKeyword, Atom, Self,
+  Class, Definition, Implementation, Deferred, EndClass, Visibility, Section,
+  Inheriting, Friends, Interface, EndInterface, Method, EndMethod, Methods,
+  ParameterKind, Raising, Optional, Default, Preferred, Value,
+  Data, Types, FieldSymbols, Begin, End, Include, Type,
+  If, ElseIf, Else, EndIf, Case, When, EndCase, Loop, EndLoop, At, EndAt,
+  Do, EndDo, While, EndWhile, Try, Catch, Cleanup, EndTry,
+  ConstructorOp, InlineDecl
+}
+
+@skip { space | LineComment | StarComment | Pragma }
 
 @tokens {
-  whitespace { @whitespace+ }  
-  digit { @digit }
+  space { $[ \t\r\n]+ }
 
-  IntegerLiteral { digit+ }
+  LineComment { '"' ![\n]* }
 
-  FloatingPointLiteral { digit+ "." digit+ }
+  Pragma { "##" $[a-zA-Z0-9_]+ }
 
-  BooleanLiteral { "true" | "false" }
+  @precedence { Pragma, "#" }
 
-  @precedence { FloatingPointLiteral, IntegerLiteral }
+  Number { @digit+ }
 
-  LineComment { "//" ![\n]* }
+  String { "'" (!['\n] | "''")* "'" }
+
+  BackquoteString { "`" (![`\n] | "``")* "`" }
+
+  FieldSymbol { "<" $[a-zA-Z_] $[a-zA-Z0-9_]* ">" }
+
+  ArithOp { "+" | "-" | "*" | "/" | "**" | "&&" | "&" }
+
+  CompareOp { "<" | ">" | "<=" | ">=" | "<>" | "=<" | "><" }
+
+  UpdateOp { "+=" | "-=" | "*=" | "/=" | "&&=" | "?=" }
+
+  InterpolationEnd[@name="}"] { "}" }
+
+  "=" "->" "->*" "=>" "~" "#" "!" "@"
+  "." "," ":" "(" ")" "[" "]" "|"
 }
 
 @detectDelim
