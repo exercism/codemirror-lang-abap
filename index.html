@@ -11,22 +11,20 @@
             import { EditorView, basicSetup } from "codemirror";
             import { abap } from "./src/index.ts";
 
-            const doc = `
-      # Booleans
+            const doc = `CLASS zcl_two_fer DEFINITION PUBLIC FINAL CREATE PUBLIC.
+  PUBLIC SECTION.
+    METHODS two_fer
+      IMPORTING input         TYPE string OPTIONAL
+      RETURNING VALUE(result) TYPE string.
+ENDCLASS.
 
-      true
-      false
-
-      # Integers
-
-      5
-      1000
-
-      # Floating-point numbers
-
-      3.2
-      1.134123
-      `
+CLASS zcl_two_fer IMPLEMENTATION.
+  METHOD two_fer.
+    DATA(name) = COND string( WHEN input IS INITIAL THEN \`you\` ELSE input ).
+    result = |One for { name }, one for me.|.
+  ENDMETHOD.
+ENDCLASS.
+`
 
             new EditorView({
               doc: doc,

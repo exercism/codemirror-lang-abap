@@ -13,14 +13,27 @@ export {
   statementKeywords, additionKeywords, builtinFunctions, builtinTypes, builtinConstants,
 } from "./words";
 
+const clauses = new Set([
+  "VisibilitySection", "ElseIfClause", "ElseClause", "WhenClause", "CatchClause", "CleanupClause",
+]);
+
 // Indents the lines inside a block by one unit, and puts the words that
 // close or split the block (such as ELSE and ENDIF) back at its start.
-function blockIndent(closing: RegExp) {
-  return (cx: TreeIndentContext) => cx.baseIndent + (closing.test(cx.textAfter) ? 0 : cx.unit);
+// Some clauses (WHEN, and the sections of a class) sit one unit in from
+// the block. A line straight after a clause with no body yet, such as
+// `WHEN 1.` or `PUBLIC SECTION.`, goes one unit in from the clause.
+function blockIndent(closing: RegExp, innerClause?: RegExp) {
+  return (cx: TreeIndentContext) => {
+    if (closing.test(cx.textAfter)) return cx.baseIndent;
+    if (innerClause && innerClause.test(cx.textAfter)) return cx.baseIndent + cx.unit;
+    let before = cx.node.childBefore(cx.pos);
+    if (before && clauses.has(before.name)) return cx.lineIndent(before.from) + cx.unit;
+    return cx.baseIndent + cx.unit;
+  };
 }
 
 const blockEnds: { [node: string]: RegExp } = {
-  ClassDefinition: /^\s*(PUBLIC|PROTECTED|PRIVATE|ENDCLASS)\b/i,
+  ClassDefinition: /^\s*ENDCLASS\b/i,
   VisibilitySection: /^\s*(PUBLIC|PROTECTED|PRIVATE|ENDCLASS)\b/i,
   ClassImplementation: /^\s*ENDCLASS\b/i,
   InterfaceDefinition: /^\s*ENDINTERFACE\b/i,
@@ -28,7 +41,7 @@ const blockEnds: { [node: string]: RegExp } = {
   IfStatement: /^\s*(ELSEIF|ELSE|ENDIF)\b/i,
   ElseIfClause: /^\s*(ELSEIF|ELSE|ENDIF)\b/i,
   ElseClause: /^\s*ENDIF\b/i,
-  CaseStatement: /^\s*(WHEN|ENDCASE)\b/i,
+  CaseStatement: /^\s*ENDCASE\b/i,
   WhenClause: /^\s*(WHEN|ENDCASE)\b/i,
   LoopStatement: /^\s*ENDLOOP\b/i,
   AtBlock: /^\s*ENDAT\b/i,
@@ -41,6 +54,8 @@ const blockEnds: { [node: string]: RegExp } = {
 
 const indentRules: { [node: string]: (cx: TreeIndentContext) => number } = {};
 for (let name in blockEnds) indentRules[name] = blockIndent(blockEnds[name]);
+indentRules.ClassDefinition = blockIndent(blockEnds.ClassDefinition, /^\s*(PUBLIC|PROTECTED|PRIVATE)\b/i);
+indentRules.CaseStatement = blockIndent(blockEnds.CaseStatement, /^\s*WHEN\b/i);
 
 // Folds a block from the end of its first line to the line before the
 // word that closes it, so that ENDIF and ENDMETHOD stay visible.

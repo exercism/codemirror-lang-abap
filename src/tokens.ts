@@ -169,7 +169,7 @@ function list(text: string) {
 // A word used as an operand is a name, even if it is also an ABAP word:
 // `index < 0`, `x = table`, `{ unit }` or `DO rows TIMES`.
 function isOperand(input: InputStream, word: string, pos: number, following: { text: string } | null) {
-  if (operatorKeywords.has(word) || constructorOperators.has(word)) return false;
+  if (operatorKeywords.has(word)) return false;
   let before = previousChar(input), next = input.peek(pos);
   if (openers.has(before) && closers.has(next)) return true;
   if (closers.has(next) && !closingWords.has(word)) {
@@ -186,8 +186,33 @@ function isOperand(input: InputStream, word: string, pos: number, following: { t
   if (following?.text == "IN") return true;
   let [last, beforeLast] = previousWords(input, 2);
   if (last && beforeOperand.has(last)) return true;
+  if (last && operandStatements.has(last) && !statementAdditions.has(word) && startsStatement(input)) return true;
   if (last == "AT" && beforeLast == "LOOP") return word != "GROUP" && word != "SCREEN";
   return false;
+}
+
+// After these words at the start of a statement, the next word is an
+// operand unless it is one of the additions, as in `APPEND line TO result`
+// and `APPEND LINES OF x TO result`.
+const operandStatements = new Set(list(`
+  APPEND INSERT CLEAR FREE CONDENSE SPLIT SORT COLLECT TRANSLATE SHIFT CHECK WRITE ASSIGN
+  MOVE ADD SUBTRACT MULTIPLY DIVIDE UNASSIGN CONCATENATE
+`));
+const statementAdditions = new Set(list(`
+  LINES INITIAL TABLE ALL FIRST CORRESPONDING COMPONENT LEFT RIGHT CIRCULAR DELETING INTO
+  AT NOT SORTED STANDARD HASHED
+`));
+
+// Whether the word before the token starts its statement.
+function startsStatement(input: InputStream) {
+  let pos = -1;
+  while (isSpace(input.peek(pos))) pos--;
+  while (isWordChar(input.peek(pos)) || input.peek(pos) == hyphen) pos--;
+  while (input.peek(pos) == space || input.peek(pos) == tab) pos--;
+  if (input.peek(pos) == newline || input.peek(pos) == -1) return true;
+  while (isSpace(input.peek(pos))) pos--;
+  let ch = input.peek(pos);
+  return ch == 46 /* . */ || ch == 58 /* : */;
 }
 
 // The formatting options in a string template, as in `{ x WIDTH = 5 ALIGN = RIGHT }`.
@@ -235,10 +260,8 @@ function classify(input: InputStream, stack: Stack, word: string, len: number): 
       stack.canShift(Identifier))
     return Identifier;
 
-  if (!typeKeywords.has(word) && inTypePosition(input) && stack.canShift(Identifier)) return Identifier;
-
-  if (isOperand(input, word, pos, following) && stack.canShift(Identifier))
-    return Identifier;
+  let anyType = (word == "ANY" || word == "INDEX") && following?.text != "TABLE";
+  if ((!typeKeywords.has(word) || anyType) && inTypePosition(input) && stack.canShift(Identifier)) return Identifier;
 
   if (constructorOperators.has(word) && stack.canShift(ConstructorOp)) {
     let next = input.peek(pos);
@@ -256,12 +279,22 @@ function classify(input: InputStream, stack: Stack, word: string, len: number): 
   if (word == "LOCAL" && following?.text == "FRIENDS") term = Deferred;
   if (term != undefined && stack.canShift(term)) return term;
 
+  if (isOperand(input, word, pos, following) && stack.canShift(Identifier)) return Identifier;
+
+
   if (typeKeywords.has(word) && stack.canShift(TypeKeyword)) {
     // `TYPE ANY TABLE` uses ANY as a keyword, and `TYPE any` names a type.
     if ((word != "ANY" && word != "INDEX") || following?.text == "TABLE") return TypeKeyword;
   }
   if (operatorKeywords.has(word) && stack.canShift(OperatorKeyword)) return OperatorKeyword;
-  if ((keywords.has(word) || term != undefined || typeKeywords.has(word)) && stack.canShift(Keyword)) return Keyword;
+  // LINE and LINES are common names, and keywords only in `INITIAL LINE`
+  // and `LINES OF`.
+  if (word == "LINE" || word == "LINES") {
+    let [last] = previousWords(input, 1);
+    let keyword = following?.text == "OF" || (word == "LINE" && last == "INITIAL");
+    return keyword && stack.canShift(Keyword) ? Keyword : Identifier;
+  }
+  if ((keywords.has(word) || term != undefined) && stack.canShift(Keyword)) return Keyword;
   return Identifier;
 }
 

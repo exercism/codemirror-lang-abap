@@ -1,0 +1,61 @@
+# Method calls
+
+result = me->compute( value = 1 ) + zcl_util=>max( ).
+cut->run( EXPORTING a = 1 IMPORTING b = c ).
+
+==>
+
+Program(Statement(Identifier,"=",Self,MemberAccess("->",Call(CallName,ArgList("(",Identifier,"=",Number,")"))),ArithOp,Identifier,MemberAccess("=>",Call(CallName,ArgList("(",")"))),"."),Statement(Identifier,MemberAccess("->",Call(CallName,ArgList("(",Keyword,Identifier,"=",Number,Keyword,Identifier,"=",Identifier,")"))),"."))
+
+# Constructor expressions
+
+items = VALUE #( ( name = `a` ) ( name = `b` ) ).
+object = NEW zcl_thing( size = 2 ).
+text = COND #( WHEN a = 1 THEN `one` ELSE `other` ).
+total = REDUCE i( INIT s = 0 FOR n IN numbers NEXT s = s + n ).
+
+==>
+
+Program(Statement(Identifier,"=",ConstructorExpression(ConstructorOp,"#",ArgList("(",ParenGroup("(",Identifier,"=",BackquoteString,")"),ParenGroup("(",Identifier,"=",BackquoteString,")"),")")),"."),Statement(Identifier,"=",ConstructorExpression(ConstructorOp,ConstructorType(CallName),ArgList("(",Identifier,"=",Number,")")),"."),Statement(Identifier,"=",ConstructorExpression(ConstructorOp,"#",ArgList("(",Keyword,Identifier,"=",Number,Keyword,BackquoteString,Keyword,BackquoteString,")")),"."),Statement(Identifier,"=",ConstructorExpression(ConstructorOp,ConstructorType(CallName),ArgList("(",Keyword,Identifier,"=",Number,Keyword,Identifier,OperatorKeyword,Identifier,Keyword,Identifier,"=",Identifier,ArithOp,Identifier,")")),"."))
+
+# Components, tables and substrings
+
+name = items[ 1 ]-name.
+first = text+0(1).
+rest = text+offset(*).
+code = <fs>-code.
+
+==>
+
+Program(Statement(Identifier,"=",Identifier,TableExpression("[",Number,"]"),ComponentAccess(ComponentDash,PropertyName(Identifier)),"."),Statement(Identifier,"=",Identifier,Offset(OffsetPlus,Number),Length(LengthOpen,Number,")"),"."),Statement(Identifier,"=",Identifier,Offset(OffsetPlus,Identifier),Length(LengthOpen,ArithOp,")"),"."),Statement(Identifier,"=",FieldSymbol,ComponentAccess(ComponentDash,PropertyName(Identifier)),"."))
+
+# String templates
+
+text = |Hello, { name }!|.
+padded = |{ number WIDTH = 5 ALIGN = RIGHT PAD = '0' }|.
+escaped = |a \| b \{ c|.
+
+==>
+
+Program(Statement(Identifier,"=",StringTemplate("|",TemplateContent,Interpolation("{",Identifier,"}"),TemplateContent,"|"),"."),Statement(Identifier,"=",StringTemplate("|",Interpolation("{",Identifier,Keyword,"=",Number,Keyword,"=",Keyword,Keyword,"=",String,"}"),"|"),"."),Statement(Identifier,"=",StringTemplate("|",TemplateContent,TemplateEscape,TemplateContent,TemplateEscape,TemplateContent,"|"),"."))
+
+# Comments and pragmas
+
+* A full-line comment
+x = 1. " a trailing comment
+DATA unused TYPE i ##NEEDED.
+
+==>
+
+Program(StarComment,Statement(Identifier,"=",Number,"."),LineComment,DataDeclaration(Data,VariableDefinition(Identifier),TypeClause(Type,TypeName(Identifier)),Pragma,"."))
+
+# Words used as names
+
+DATA(index) = 1.
+IF index < lines( table ).
+  table = value.
+ENDIF.
+
+==>
+
+Program(Statement(InlineDeclaration(InlineDecl,"(",VariableDefinition(Identifier),")"),"=",Number,"."),IfStatement(If,Identifier,CompareOp,Call(CallName,ArgList("(",Identifier,")")),".",Statement(Identifier,"=",Identifier,"."),EndIf,"."))

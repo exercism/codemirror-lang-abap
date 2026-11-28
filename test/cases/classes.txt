@@ -1,0 +1,69 @@
+# Class definition with sections
+
+CLASS zcl_lasagna DEFINITION PUBLIC FINAL CREATE PUBLIC.
+  PUBLIC SECTION.
+    METHODS remaining_minutes IMPORTING actual_minutes TYPE i RETURNING VALUE(result) TYPE i.
+  PROTECTED SECTION.
+  PRIVATE SECTION.
+    CONSTANTS expected_minutes TYPE i VALUE 40.
+ENDCLASS.
+
+==>
+
+Program(ClassDefinition(Class,ClassDefName(Identifier),Definition,Visibility,Keyword,Keyword,Visibility,".",VisibilitySection(Visibility,Section,".",MethodsDeclaration(Methods,MethodDefinition(Identifier),ParameterList(ParameterKind,Parameter(ParameterDefinition(Identifier),TypeClause(Type,TypeName(Identifier)))),ParameterList(ParameterKind,Parameter(Value,"(",ParameterDefinition(Identifier),")",TypeClause(Type,TypeName(Identifier)))),".")),VisibilitySection(Visibility,Section,"."),VisibilitySection(Visibility,Section,".",DataDeclaration(Data,VariableDefinition(Identifier),TypeClause(Type,TypeName(Identifier)),Keyword,Number,".")),EndClass,"."))
+
+# Class implementation with a method
+
+CLASS zcl_lasagna IMPLEMENTATION.
+  METHOD remaining_minutes.
+    result = expected_minutes - actual_minutes.
+  ENDMETHOD.
+ENDCLASS.
+
+==>
+
+Program(ClassImplementation(Class,ClassName(Identifier),Implementation,".",MethodImplementation(Method,MethodName(Identifier),".",Statement(Identifier,"=",Identifier,ArithOp,Identifier,"."),EndMethod,"."),EndClass,"."))
+
+# Deferred class and local friends
+
+CLASS zcl_x DEFINITION DEFERRED.
+CLASS zcl_x DEFINITION LOCAL FRIENDS ltcl_test.
+
+==>
+
+Program(ClassDeclaration(Class,ClassDefName(Identifier),Definition,Deferred,"."),ClassDeclaration(Class,ClassDefName(Identifier),Definition,Deferred,Friends,TypeName(Identifier),"."))
+
+# Test class header
+
+CLASS ltcl_test DEFINITION FINAL FOR TESTING RISK LEVEL HARMLESS DURATION SHORT INHERITING FROM zcl_base.
+  PRIVATE SECTION.
+    DATA cut TYPE REF TO zcl_x.
+    METHODS setup.
+    METHODS test_one FOR TESTING RAISING cx_static_check.
+ENDCLASS.
+
+==>
+
+Program(ClassDefinition(Class,ClassDefName(Identifier),Definition,Keyword,Keyword,Keyword,Keyword,Keyword,Keyword,Keyword,Keyword,Inheriting,Keyword,TypeName(Identifier),".",VisibilitySection(Visibility,Section,".",DataDeclaration(Data,VariableDefinition(Identifier),TypeClause(Type,TypeKeyword,TypeKeyword,TypeName(Identifier)),"."),MethodsDeclaration(Methods,MethodDefinition(Identifier),"."),MethodsDeclaration(Methods,MethodDefinition(Identifier),Keyword,Keyword,RaisingClause(Raising,ExceptionName(Identifier)),".")),EndClass,"."))
+
+# Interface
+
+INTERFACE zif_shape PUBLIC.
+  METHODS area RETURNING VALUE(result) TYPE f.
+ENDINTERFACE.
+
+==>
+
+Program(InterfaceDefinition(Interface,InterfaceDefName(Identifier),Visibility,".",MethodsDeclaration(Methods,MethodDefinition(Identifier),ParameterList(ParameterKind,Parameter(Value,"(",ParameterDefinition(Identifier),")",TypeClause(Type,TypeName(Identifier)))),"."),EndInterface,"."))
+
+# Interface method implementation
+
+CLASS zcl_square IMPLEMENTATION.
+  METHOD zif_shape~area.
+    result = side * side.
+  ENDMETHOD.
+ENDCLASS.
+
+==>
+
+Program(ClassImplementation(Class,ClassName(Identifier),Implementation,".",MethodImplementation(Method,MethodName(Identifier,"~",Identifier),".",Statement(Identifier,"=",Identifier,ArithOp,Identifier,"."),EndMethod,"."),EndClass,"."))

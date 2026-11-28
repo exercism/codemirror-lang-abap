@@ -1,0 +1,64 @@
+# Chained data declaration
+
+DATA: count TYPE i,
+      text  TYPE string VALUE `abc`.
+
+==>
+
+Program(DataDeclaration(Data,":",VariableDefinition(Identifier),TypeClause(Type,TypeName(Identifier)),",",VariableDefinition(Identifier),TypeClause(Type,TypeName(Identifier)),Keyword,BackquoteString,"."))
+
+# Structure type
+
+TYPES: BEGIN OF ty_line,
+         key   TYPE string,
+         index TYPE i,
+       END OF ty_line,
+       tt_lines TYPE STANDARD TABLE OF ty_line WITH EMPTY KEY.
+
+==>
+
+Program(TypesDeclaration(Types,":",Begin,Keyword,TypeDefinition(Identifier),",",TypeDefinition(Identifier),TypeClause(Type,TypeName(Identifier)),",",TypeDefinition(Identifier),TypeClause(Type,TypeName(Identifier)),",",End,Keyword,TypeName(Identifier),",",TypeDefinition(Identifier),TypeClause(Type,TypeKeyword,TypeKeyword,TypeKeyword,TypeName(Identifier)),Keyword,Keyword,Keyword,"."))
+
+# Table types and references
+
+TYPES tt_sorted TYPE SORTED TABLE OF ty_line WITH UNIQUE KEY index.
+DATA ref TYPE REF TO data.
+DATA chars TYPE c LENGTH 10.
+
+==>
+
+Program(TypesDeclaration(Types,TypeDefinition(Identifier),TypeClause(Type,TypeKeyword,TypeKeyword,TypeKeyword,TypeName(Identifier)),Keyword,Keyword,Keyword,Identifier,"."),DataDeclaration(Data,VariableDefinition(Identifier),TypeClause(Type,TypeKeyword,TypeKeyword,TypeName(Identifier)),"."),DataDeclaration(Data,VariableDefinition(Identifier),TypeClause(Type,TypeName(Identifier)),Keyword,Number,"."))
+
+# Generic parameter types
+
+METHODS sum IMPORTING numbers TYPE ANY TABLE !key TYPE any OPTIONAL flag TYPE abap_bool DEFAULT abap_true RETURNING VALUE(result) TYPE i.
+
+==>
+
+Program(MethodsDeclaration(Methods,MethodDefinition(Identifier),ParameterList(ParameterKind,Parameter(ParameterDefinition(Identifier),TypeClause(Type,TypeKeyword,TypeKeyword)),Parameter("!",ParameterDefinition(Identifier),TypeClause(Type,TypeName(Identifier)),Optional),Parameter(ParameterDefinition(Identifier),TypeClause(Type,TypeName(Identifier)),Default,Atom)),ParameterList(ParameterKind,Parameter(Value,"(",ParameterDefinition(Identifier),")",TypeClause(Type,TypeName(Identifier)))),"."))
+
+# Chained methods
+
+METHODS: constructor,
+  run CHANGING board TYPE string_table RAISING RESUMABLE(cx_error).
+
+==>
+
+Program(MethodsDeclaration(Methods,":",MethodDefinition(Identifier),",",MethodDefinition(Identifier),ParameterList(ParameterKind,Parameter(ParameterDefinition(Identifier),TypeClause(Type,TypeName(Identifier)))),RaisingClause(Raising,Value,"(",ExceptionName(Identifier),")"),"."))
+
+# Field symbols
+
+FIELD-SYMBOLS <line> TYPE ty_line.
+
+==>
+
+Program(FieldSymbolsDeclaration(FieldSymbols,FieldSymbolDefinition(FieldSymbol),TypeClause(Type,TypeName(Identifier)),"."))
+
+# Statics and class data
+
+CLASS-DATA counter TYPE i.
+STATICS calls TYPE i.
+
+==>
+
+Program(DataDeclaration(Data,VariableDefinition(Identifier),TypeClause(Type,TypeName(Identifier)),"."),DataDeclaration(Data,VariableDefinition(Identifier),TypeClause(Type,TypeName(Identifier)),"."))

@@ -1,0 +1,90 @@
+# If, elseif and else
+
+IF a > 1 AND b IS INITIAL.
+  x = 1.
+ELSEIF NOT c = 2.
+  x = 2.
+ELSE.
+  x = 3.
+ENDIF.
+
+==>
+
+Program(IfStatement(If,Identifier,CompareOp,Number,OperatorKeyword,Identifier,OperatorKeyword,Keyword,".",Statement(Identifier,"=",Number,"."),ElseIfClause(ElseIf,OperatorKeyword,Identifier,"=",Number,".",Statement(Identifier,"=",Number,".")),ElseClause(Else,".",Statement(Identifier,"=",Number,".")),EndIf,"."))
+
+# Case
+
+CASE letter.
+  WHEN 'a' OR 'b'.
+    score = 1.
+  WHEN OTHERS.
+    score = 0.
+ENDCASE.
+
+==>
+
+Program(CaseStatement(Case,Identifier,".",WhenClause(When,String,OperatorKeyword,String,".",Statement(Identifier,"=",Number,".")),WhenClause(When,Keyword,".",Statement(Identifier,"=",Number,".")),EndCase,"."))
+
+# Loop with inline declarations
+
+LOOP AT lines INTO DATA(line) WHERE index > 0.
+  APPEND line TO result.
+ENDLOOP.
+LOOP AT lines ASSIGNING FIELD-SYMBOL(<line>).
+  <line>-index = sy-tabix.
+ENDLOOP.
+
+==>
+
+Program(LoopStatement(Loop,Keyword,Identifier,Keyword,InlineDeclaration(InlineDecl,"(",VariableDefinition(Identifier),")"),Keyword,Identifier,CompareOp,Number,".",Statement(Keyword,Identifier,Keyword,Identifier,"."),EndLoop,"."),LoopStatement(Loop,Keyword,Identifier,Keyword,InlineDeclaration(InlineDecl,"(",FieldSymbolDefinition(FieldSymbol),")"),".",Statement(FieldSymbol,ComponentAccess(ComponentDash,PropertyName(Identifier)),"=",Identifier,ComponentAccess(ComponentDash,PropertyName(Identifier)),"."),EndLoop,"."))
+
+# Loop with control levels
+
+LOOP AT items INTO DATA(item).
+  AT FIRST.
+    count = 0.
+  ENDAT.
+ENDLOOP.
+
+==>
+
+Program(LoopStatement(Loop,Keyword,Identifier,Keyword,InlineDeclaration(InlineDecl,"(",VariableDefinition(Identifier),")"),".",AtBlock(At,Keyword,".",Statement(Identifier,"=",Number,"."),EndAt,"."),EndLoop,"."))
+
+# Do and while
+
+DO 5 TIMES.
+  CHECK sy-index > 2.
+ENDDO.
+WHILE i < strlen( text ).
+  i += 1.
+ENDWHILE.
+
+==>
+
+Program(DoStatement(Do,Number,Keyword,".",Statement(Keyword,Identifier,ComponentAccess(ComponentDash,PropertyName(Identifier)),CompareOp,Number,"."),EndDo,"."),WhileStatement(While,Identifier,CompareOp,Call(CallName,ArgList("(",Identifier,")")),".",Statement(Identifier,UpdateOp,Number,"."),EndWhile,"."))
+
+# Try and catch
+
+TRY.
+    result = a / b.
+  CATCH cx_sy_zerodivide cx_sy_arithmetic_overflow INTO DATA(error).
+    RAISE EXCEPTION TYPE cx_parameter_invalid.
+  CLEANUP.
+    CLEAR result.
+ENDTRY.
+
+==>
+
+Program(TryStatement(Try,".",Statement(Identifier,"=",Identifier,ArithOp,Identifier,"."),CatchClause(Catch,ExceptionName(Identifier),ExceptionName(Identifier),Keyword,InlineDeclaration(InlineDecl,"(",VariableDefinition(Identifier),")"),".",Statement(Keyword,Keyword,TypeClause(Type,TypeName(Identifier)),".")),CleanupClause(Cleanup,".",Statement(Keyword,Identifier,".")),EndTry,"."))
+
+# Keyword statements
+
+SPLIT text AT space INTO TABLE DATA(words).
+CONDENSE text NO-GAPS.
+REPLACE ALL OCCURRENCES OF ',' IN text WITH ''.
+READ TABLE items INTO DATA(first) INDEX 1.
+SORT items BY name ASCENDING.
+
+==>
+
+Program(Statement(Keyword,Identifier,Keyword,Atom,Keyword,Keyword,InlineDeclaration(InlineDecl,"(",VariableDefinition(Identifier),")"),"."),Statement(Keyword,Identifier,Keyword,"."),Statement(Keyword,Keyword,Keyword,Keyword,String,OperatorKeyword,Identifier,Keyword,String,"."),Statement(Keyword,Keyword,Identifier,Keyword,InlineDeclaration(InlineDecl,"(",VariableDefinition(Identifier),")"),Keyword,Number,"."),Statement(Keyword,Identifier,Keyword,Identifier,Keyword,"."))
