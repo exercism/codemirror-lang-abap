@@ -13,6 +13,7 @@ Comments start with `*` in the first column, or with `"` anywhere on a line.
 ## Usage
 
 ```js
+import { EditorView, basicSetup } from "codemirror";
 import { abap } from "@exercism/codemirror-lang-abap";
 
 new EditorView({ extensions: [basicSetup, abap()] });
@@ -95,6 +96,11 @@ This will start a [Vite](https://vite.dev/) dev server (usually at http://localh
 The `#editor` element shows some sample code, highlighted by the grammar in `src/syntax.grammar`.
 When you change the grammar, the page refreshes.
 
+## Building
+
+Run `bun run prepare` to build the package into `dist`.
+`bun install` also runs it.
+
 ## Testing
 
 The `test/cases` directory contains the grammar test cases, in Lezer's test format.
@@ -105,4 +111,6 @@ Keep each test case file small and focused on one aspect of the grammar.
 
 ## Publishing
 
-Run `bun publish` to publish the plugin to NPM.
+To publish a new version, set `version` in `package.json` and commit it.
+Then push a tag of the same version with a `v` in front, such as `v1.0.1`.
+The publish workflow builds and tests the package, then publishes it to npm.
